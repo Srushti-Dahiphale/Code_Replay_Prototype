@@ -18,6 +18,14 @@ def get_case(db: Session, case_id: str) -> Case | None:
     return db.get(Case, case_id)
 
 
+def get_latest_triage_result(db: Session, case_id: str) -> TriageResult | None:
+    return db.scalars(
+        select(TriageResult)
+        .where(TriageResult.case_id == case_id)
+        .order_by(TriageResult.created_at.desc())
+    ).first()
+
+
 def list_cases_for_user(db: Session, user_id: str):
     return db.scalars(select(Case).where(Case.owner_id == user_id).order_by(Case.created_at.desc())).all()
 

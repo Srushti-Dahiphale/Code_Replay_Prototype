@@ -3,12 +3,14 @@ from sqlalchemy.orm import Session
 from app.repositories.repo import create_case, get_case, list_cases_for_user, update_case_fields
 from app.state_machine import transition
 from app.services.audit_service import log_event
+from app.services.consent_service import require_purpose_consent
 
 
-def create_new_case(db: Session, owner_id: str, incident_type: str | None, language: str):
+def create_new_case(db: Session, owner_id: str, incident_type: str | None, language: str, commit: bool = True):
     c = create_case(db, owner_id=owner_id, incident_type=incident_type, language=language)
-    db.commit()
-    log_event(db, owner_id, "CASE_CREATED", c.id, {"incident_type": incident_type})
+    if commit:
+        db.commit()
+    log_event(db, owner_id, "CASE_CREATED", c.id, {"incident_type": incident_type}, commit=commit)
     return c
 
 
@@ -26,7 +28,10 @@ def patch_case(db: Session, actor_id: str, case_id: str, patch: dict):
     # Allow status transitions via patch.status if provided
     if "status" in patch and patch["status"]:
         new_status = patch.pop("status")
-        c.status = transition(c.status, new_status)
+        try:
+            c.status = transition(c.status, new_status)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     for k, v in patch.items():
         if hasattr(c, k) and v is not None:
             setattr(c, k, v)
@@ -56,6 +61,7 @@ def confirm_case(db: Session, actor_id: str, case_id: str, confirmed: bool, amou
 
 def prepare_handoff(db: Session, actor_id: str, case_id: str, summary: str):
     c = get_case_for_actor(db, actor_id, case_id)
+    require_purpose_consent(db, actor_id, case_id, "HANDOFF_EXPORT")
     if c.status not in ("RESCUE", "HANDOFF_PREPARED"):
         # allow if has confirmed fields
         if not (c.amount and c.transaction_reference and c.occurred_at):

@@ -26,7 +26,7 @@ Offline drill steps
 1. Open PWA, go to /emergency once (cached by SW).
 2. In DevTools → Network set Offline.
 3. Go to / (app shell cached) and create a local draft (fill form; it stores in IndexedDB). You will see “Offline: cached shell + local draft only. No live verdict/handoff.”
-4. Re-enable network, go to app; use Sync queued drafts action (or POST /api/v1/sync flow in UI) to submit queued events (idempotency keys). Duplicates do not create duplicate cases/evidence.
+4. Re-enable network, go to Recent checks, and use **Sync queued drafts** to submit queued events with idempotency keys. Duplicates do not create duplicate cases.
 Degraded-path steps (demoable)
 1. On Intake, toggle “Simulate model failure” ON.
 2. Submit triage with any text. Backend forces adapter failure → bounded retry once → fallback to heuristic → response labeled mode=LIMITED ANALYSIS and model_version=heuristic-fallback.

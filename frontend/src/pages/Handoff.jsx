@@ -11,6 +11,7 @@ export default function Handoff() {
   const { caseId } = useParams();
   const [c, setC] = useState(null);
   const [summary, setSummary] = useState("");
+  const [exportConsent, setExportConsent] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
@@ -31,9 +32,20 @@ export default function Handoff() {
   async function prepare() {
     setErr(""); setMsg("");
     try {
+      if (!exportConsent) throw new Error("HANDOFF_EXPORT consent is required.");
+      const actor = localStorage.getItem("scamsaathi_actor") || "user-1";
+      await api("/api/v1/consent", {
+        method: "POST",
+        body: JSON.stringify({
+          user_id: actor,
+          case_id: caseId,
+          purposes: ["HANDOFF_EXPORT"],
+          granted: true,
+        }),
+      });
       const res = await api(`/api/v1/cases/${caseId}/handoff`, {
         method: "POST",
-        body: JSON.stringify({ actor_id: localStorage.getItem("scamsaathi_actor") || "user-1", summary }),
+        body: JSON.stringify({ actor_id: actor, summary }),
       });
       setMsg(`${res.banner}. Status: ${res.status}`);
     } catch (e) {
@@ -62,6 +74,7 @@ export default function Handoff() {
       {c && <div className="muted">Case: {c.case_id} | Status: {c.status}</div>}
       <label>Editable summary</label>
       <textarea rows={10} value={summary} onChange={(e) => setSummary(e.target.value)} />
+      <label><input type="checkbox" checked={exportConsent} onChange={(e) => setExportConsent(e.target.checked)} /> I consent to exporting this summary for handoff</label>
       <div className="row" style={{ marginTop: 8 }}>
         <button onClick={copyText}>Copy</button>
         <button onClick={downloadTxt}>Download</button>

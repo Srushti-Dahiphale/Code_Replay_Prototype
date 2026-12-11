@@ -22,7 +22,7 @@ export LLM_BASE_URL="${LLM_BASE_URL:-}"
 export LLM_MODEL="${LLM_MODEL:-}"
 
 echo "[run.sh] Seeding DB if needed..."
-python -c "from app.seed import seed; seed()" || true
+python -c "from app.seed import seed; seed()"
 
 echo "[run.sh] Starting API on http://localhost:8000 ..."
 uvicorn app.main:app --app-dir "$ROOT_DIR/backend" --host 0.0.0.0 --port 8000 &

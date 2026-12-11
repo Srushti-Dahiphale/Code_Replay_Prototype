@@ -23,7 +23,7 @@ def _get_adapter(simulate_failure: bool):
     return HeuristicAdapter(), "heuristic"
 
 
-def run_triage(db: Session, user_id: str, case_id: str | None, input_type: str, text: str, simulate_failure: bool):
+def prepare_triage(text: str, simulate_failure: bool) -> dict:
     text = text or ""
     if len(text) > 20000:
         raise HTTPException(status_code=400, detail="Input too large")
@@ -50,6 +50,32 @@ def run_triage(db: Session, user_id: str, case_id: str | None, input_type: str, 
             model_version = "heuristic-fallback"
 
     policy = compute_verdict(redacted, extraction, mode)
+    return {
+        "redacted_text": redacted,
+        "excerpt": excerpt,
+        "extraction": extraction,
+        "mode": mode,
+        "model_version": model_version,
+        "policy": policy,
+    }
+
+
+def run_triage(
+    db: Session,
+    user_id: str,
+    case_id: str | None,
+    input_type: str,
+    text: str,
+    simulate_failure: bool,
+    commit: bool = True,
+    prepared: dict | None = None,
+):
+    analysis = prepared or prepare_triage(text, simulate_failure)
+    excerpt = analysis["excerpt"]
+    extraction = analysis["extraction"]
+    mode = analysis["mode"]
+    model_version = analysis["model_version"]
+    policy = analysis["policy"]
 
     # Create/update case if case_id provided
     if case_id:
@@ -82,10 +108,20 @@ def run_triage(db: Session, user_id: str, case_id: str | None, input_type: str, 
         confidence_band=policy["confidence_band"],
         extraction=extraction,
     )
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
 
     if case:
-        log_event(db, user_id, "TRIAGE_COMPLETED", case.id, {"verdict": policy["verdict"], "mode": mode})
+        log_event(
+            db,
+            user_id,
+            "TRIAGE_COMPLETED",
+            case.id,
+            {"verdict": policy["verdict"], "mode": mode},
+            commit=commit,
+        )
 
     return {
         "case_id": case.id if case else None,

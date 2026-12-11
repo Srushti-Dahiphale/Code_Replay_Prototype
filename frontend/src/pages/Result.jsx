@@ -13,6 +13,7 @@ export default function Result() {
       try {
         const c = await api(`/api/v1/cases/${caseId}`);
         setData(c);
+        setTriage(c.triage);
       } catch (e) {
         setErr(String(e.message || e));
       }

@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from app.repositories.repo import create_evidence, get_case
 from app.services.audit_service import log_event
+from app.services.consent_service import require_purpose_consent
 
 
 MAX_EVIDENCE_BYTES = 2 * 1024 * 1024  # 2 MB
@@ -15,6 +16,7 @@ def add_evidence(db: Session, actor_id: str, case_id: str, file_bytes: bytes, fi
         raise HTTPException(status_code=404, detail="Case not found")
     if case.owner_id != actor_id:
         raise HTTPException(status_code=403, detail="Forbidden")
+    require_purpose_consent(db, actor_id, case_id, "EVIDENCE_STORAGE")
     if file_type not in ALLOWED_MIME:
         raise HTTPException(status_code=400, detail="Unsupported file type")
     if len(file_bytes) > MAX_EVIDENCE_BYTES:

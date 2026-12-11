@@ -26,17 +26,21 @@ export default function Intake() {
   async function submit() {
     setErr(""); setMsg("");
     if (!navigator.onLine) {
-      // offline: save draft locally
-      const draft = { id: crypto.randomUUID(), tab, text, simulate, consents, incidentReported, ts: new Date().toISOString() };
-      await saveDraft(draft);
-      setMsg("Offline: draft saved locally (IndexedDB). No live verdict. Reconnect to sync/triage.");
+      try {
+        const draft = { id: crypto.randomUUID(), tab, text, simulate, consents, incidentReported, ts: new Date().toISOString() };
+        await saveDraft(draft);
+        setMsg("Offline: draft saved locally (IndexedDB). No live verdict. Reconnect to sync/triage.");
+      } catch (e) {
+        setErr(String(e.message || e));
+      }
       return;
     }
     try {
       const purposes = [];
       if (tab === "text" && consents.TEXT_ANALYSIS) purposes.push("TEXT_ANALYSIS");
-      if (tab === "screenshot" && consents.SCREENSHOT_ANALYSIS) purposes.push("SCREENSHOT_ANALYSIS", "EVIDENCE_STORAGE");
+      if (tab === "screenshot" && consents.SCREENSHOT_ANALYSIS) purposes.push("SCREENSHOT_ANALYSIS");
       if (tab === "voice" && consents.VOICE_ANALYSIS) purposes.push("VOICE_ANALYSIS");
+      if (consents.EVIDENCE_STORAGE) purposes.push("EVIDENCE_STORAGE");
       if (consents.HANDOFF_EXPORT) purposes.push("HANDOFF_EXPORT");
       if (purposes.length === 0) throw new Error("Select required purpose consent(s) for the chosen tab.");
 

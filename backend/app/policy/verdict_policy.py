@@ -1,6 +1,11 @@
 from app.policy.rules import RULES_VERSION, POLICY_VERSION, independent_high_risk_scan, match_scam_families
 
 ALLOWED_VERDICTS = {"LIKELY_SCAM", "UNCLEAR", "NO_KNOWN_PATTERN"}
+RECOMMENDED_ACTIONS = {
+    "LIKELY_SCAM": "Do not act on the message. Do not share secrets. Verify via official app/channel only.",
+    "UNCLEAR": "Do not proceed. Ask a trusted helper/reviewer to check this case.",
+    "NO_KNOWN_PATTERN": "Still verify independently in the official bank/app channel. This is not a safety guarantee.",
+}
 
 
 def compute_verdict(redacted_text: str, extraction: dict, mode: str) -> dict:
@@ -96,17 +101,11 @@ def compute_verdict(redacted_text: str, extraction: dict, mode: str) -> dict:
     else:
         band = "LOW"
 
-    recommended_action = {
-        "LIKELY_SCAM": "Do not act on the message. Do not share secrets. Verify via official app/channel only.",
-        "UNCLEAR": "Do not proceed. Ask a trusted helper/reviewer to check this case.",
-        "NO_KNOWN_PATTERN": "Still verify independently in the official bank/app channel. This is not a safety guarantee.",
-    }[verdict]
-
     return {
         "verdict": verdict,
         "risk_level": risk_level,
         "reason_codes": sorted(list(set(reason_codes)))[:30],
-        "recommended_action": recommended_action,
+        "recommended_action": RECOMMENDED_ACTIONS[verdict],
         "review_required": review_required,
         "confidence_band": band,
         "rules_version": RULES_VERSION,

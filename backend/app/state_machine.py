@@ -2,7 +2,7 @@
 ALLOWED_TRANSITIONS = {
     "DRAFT": {"TRIAGED", "CLOSED"},
     "TRIAGED": {"AWAITING_REVIEW", "RESCUE", "CLOSED"},
-    "AWAITING_REVIEW": {"REVIEWED", "CLOSED"},
+    "AWAITING_REVIEW": {"REVIEWED", "RESCUE", "CLOSED"},
     "REVIEWED": {"RESCUE", "CLOSED"},
     "RESCUE": {"HANDOFF_PREPARED", "CLOSED"},
     "HANDOFF_PREPARED": {"CLOSED"},
@@ -19,3 +19,4 @@ def can_transition(current: str, new: str) -> bool:
 def transition(current: str, new: str) -> str:
     if not can_transition(current, new):
         raise ValueError(f"Illegal state transition: {current} -> {new}")
+    return new

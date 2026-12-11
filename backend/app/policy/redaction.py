@@ -1,10 +1,10 @@
 import re
 
 # Redaction patterns: OTP/PIN, card numbers, CVV, passwords, long digit runs.
-OTP_PIN_RE = re.compile(r"(?i)\b(otp|pin|cvv|password|passwd|secret)\b\s*[:=]?\s*\d{3,8}")
+OTP_PIN_RE = re.compile(r"(?i)\b(otp|pin|cvv|password|passwd|secret)\b(?:\s+is)?\s*[:=]?\s*\d{3,8}")
 CARD_RE = re.compile(r"\b(?:\d[ -]*?){13,19}\b")
 LONG_DIGITS_RE = re.compile(r"\b\d{10,}\b")
-PASSWORD_ASSIGN_RE = re.compile(r"(?i)(password|passwd|pin|otp)\s*[:=]\s*\S+")
+PASSWORD_ASSIGN_RE = re.compile(r"(?i)(password|passwd|pin|otp)(?:\s+is\s+|[:=]\s*)\S+")
 
 
 def redact_text(text: str) -> tuple[str, list[str]]:

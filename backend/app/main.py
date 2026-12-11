@@ -5,10 +5,7 @@ from app.routers import health, consent, triage, cases, review, audit, sync
 from app.seed import seed
 
 Base.metadata.create_all(bind=engine)
-try:
-    seed()
-except Exception:
-    pass
+seed()
 
 app = FastAPI(title="ScamSaathi API", version="0.1.0")
 

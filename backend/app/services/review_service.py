@@ -1,6 +1,6 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app.repositories.repo import get_case, list_review_queue, create_review_record
+from app.repositories.repo import get_case, list_review_queue, create_review_record, get_latest_triage_result
 from app.state_machine import transition
 from app.services.audit_service import log_event
 
@@ -10,9 +10,10 @@ def get_queue(db: Session, reviewer_id: str):
     cases = list_review_queue(db)
     rows = []
     for c in cases:
+        triage = get_latest_triage_result(db, c.id)
         rows.append({
             "case_id": c.id,
-            "reason_codes": (c.last_verdict or ""),
+            "reason_codes": triage.reason_codes if triage else [],
             "age_hours": 0,  # simplified for demo
             "status": c.status,
             "risk_level": c.risk_level,
